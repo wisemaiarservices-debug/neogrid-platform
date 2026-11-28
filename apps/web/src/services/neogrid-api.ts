@@ -8,7 +8,7 @@ export type CoreConnection = {
 };
 
 const API_BASE = (
-  import.meta.env.VITE_NOVA_CORE_API_BASE || "https://neohaven.workers.dev"
+  import.meta.env.VITE_NOVA_CORE_API_BASE || "https://nova-core-api.neohaven.workers.dev"
 );
 const NORMALIZED_API_BASE = API_BASE.endsWith("/") ? API_BASE.slice(0, -1) : API_BASE;
 
