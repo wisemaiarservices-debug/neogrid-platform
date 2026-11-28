@@ -1,23 +1,50 @@
 export type ApiStatus = "connected" | "fallback";
 
-export type DashboardSummary = {
-  scenario: string;
-  generated_at?: string;
-  kpis: Array<{ label: string; value: number; unit: string; trend: string }>;
-  forecast?: Record<string, unknown>;
-  optimization?: Record<string, unknown>;
-  recommendations?: Array<Record<string, unknown>>;
+export type CoreConnection = {
+  catalogueCount: number | null;
+  catalogueStatus: string;
+  storageStatus: string;
+  checkedAt: string;
 };
 
-const API_BASE = import.meta.env.VITE_NEOGRID_API_BASE || "http://localhost:8000";
+const API_BASE = (
+  import.meta.env.VITE_NOVA_CORE_API_BASE || "https://neohaven.workers.dev"
+).replace(/\\/+$/, "");
 
-export async function getDashboardSummary(): Promise<{ status: ApiStatus; data: DashboardSummary | null }> {
+async function readJson(path: string) {
+  const response = await fetch(`${API_BASE}${path}`, {
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error(`NOVA Core returned ${response.status}`);
+  return response.json();
+}
+
+export async function getDashboardSummary(): Promise<{
+  status: ApiStatus;
+  data: CoreConnection | null;
+}> {
   try {
-    const response = await fetch(`${API_BASE}/api/v1/dashboard/summary`, {
-      headers: { Accept: "application/json" },
-    });
-    if (!response.ok) throw new Error(`NeoGrid API returned ${response.status}`);
-    return { status: "connected", data: await response.json() };
+    const health = await readJson("/health");
+    if (health.status !== "ok") throw new Error("NOVA Core health check failed");
+
+    const [catalogue, storage] = await Promise.allSettled([
+      readJson("/api/v1/data/catalogue"),
+      readJson("/api/v1/storage/status"),
+    ]);
+
+    const catalogueValue = catalogue.status === "fulfilled" ? catalogue.value : null;
+    const storageValue = storage.status === "fulfilled" ? storage.value : null;
+
+    return {
+      status: "connected",
+      data: {
+        catalogueCount: typeof catalogueValue?.returned === "number" ? catalogueValue.returned : null,
+        catalogueStatus: catalogueValue?.status || (catalogue.status === "rejected" ? "unavailable" : "unknown"),
+        storageStatus: storageValue?.status || (storage.status === "rejected" ? "unavailable" : "unknown"),
+        checkedAt: new Date().toISOString(),
+      },
+    };
   } catch {
     return { status: "fallback", data: null };
   }
