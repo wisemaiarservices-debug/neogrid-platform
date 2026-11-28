@@ -9,10 +9,11 @@ export type CoreConnection = {
 
 const API_BASE = (
   import.meta.env.VITE_NOVA_CORE_API_BASE || "https://neohaven.workers.dev"
-).replace(/\\/+$/, "");
+);
+const NORMALIZED_API_BASE = API_BASE.endsWith("/") ? API_BASE.slice(0, -1) : API_BASE;
 
 async function readJson(path: string) {
-  const response = await fetch(`${API_BASE}${path}`, {
+  const response = await fetch(`${NORMALIZED_API_BASE}${path}`, {
     headers: { Accept: "application/json" },
     cache: "no-store",
   });
