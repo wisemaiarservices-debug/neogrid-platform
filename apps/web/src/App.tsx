@@ -40,14 +40,15 @@ import {
   recommendations,
   substations,
 } from "./data/neogrid-data";
-import { getDashboardSummary, type ApiStatus } from "./services/neogrid-api";
+import { getDashboardSummary, type ApiStatus, type CoreConnection } from "./services/neogrid-api";
 
 export function App() {
   const [path, setPath] = useState(window.location.pathname);
   const [apiStatus, setApiStatus] = useState<ApiStatus>("fallback");
+  const [coreData, setCoreData] = useState<CoreConnection | null>(null);
 
   useEffect(() => {
-    getDashboardSummary().then((result) => setApiStatus(result.status));
+    getDashboardSummary().then((result) => { setApiStatus(result.status); setCoreData(result.data); });
   }, []);
 
   useEffect(() => {
@@ -67,7 +68,7 @@ export function App() {
     };
   }, []);
 
-  const page = useMemo(() => renderPage(path), [path]);
+  const page = useMemo(() => renderPage(path, coreData), [path, coreData]);
 
   return (
     <AppShell path={path} apiStatus={apiStatus}>
@@ -76,7 +77,7 @@ export function App() {
   );
 }
 
-function renderPage(path: string) {
+function renderPage(path: string, coreData: CoreConnection | null) {
   if (path === "/assets") return <AssetsPage />;
   if (path === "/grid") return <GridPage />;
   if (path === "/batteries") return <BatteriesPage />;
@@ -85,12 +86,41 @@ function renderPage(path: string) {
   if (path === "/recommendations") return <RecommendationsPage />;
   if (path === "/sustainability") return <SustainabilityPage />;
   if (path === "/reports") return <ReportsPage />;
-  return <OverviewPage />;
+  return <OverviewPage coreData={coreData} />;
 }
 
-function OverviewPage() {
+
+function CoreDataPanel({ data }: { data: CoreConnection | null }) {
+  return (
+    <Panel title="NOVA Core · Live service data" subtitle="Read-only responses from the shared Core API">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="panel-elevated p-3">
+          <div className="text-xs text-muted-foreground">Dataset catalogue</div>
+          <div className="mono text-xl mt-1">{data?.catalogueCount ?? "Unavailable"}</div>
+          <div className="text-[10px] text-muted-foreground mt-1">{data?.catalogueStatus ?? "No live response"}</div>
+        </div>
+        <div className="panel-elevated p-3">
+          <div className="text-xs text-muted-foreground">Core storage</div>
+          <div className="mono text-xl mt-1">{data?.storageStatus ?? "Unavailable"}</div>
+          <div className="text-[10px] text-muted-foreground mt-1">Read-only schema status</div>
+        </div>
+        <div className="panel-elevated p-3">
+          <div className="text-xs text-muted-foreground">Last check</div>
+          <div className="mono text-sm mt-2">{data ? new Date(data.checkedAt).toLocaleTimeString() : "Not checked"}</div>
+          <div className="text-[10px] text-muted-foreground mt-1">Core API health confirmed separately</div>
+        </div>
+      </div>
+      <p className="text-[11px] text-muted-foreground mt-3">
+        Grid KPIs, asset maps and dispatch values remain illustrative until verified energy telemetry is ingested into NOVA Core. This panel never substitutes demo metrics for live readings.
+      </p>
+    </Panel>
+  );
+}
+
+function OverviewPage({ coreData }: { coreData: CoreConnection | null }) {
   return (
     <div className="p-5 space-y-4">
+      <CoreDataPanel data={coreData} />
       <div className="grid grid-cols-2 md:grid-cols-6 gap-px bg-border rounded-sm overflow-hidden">
         {kpis.map((metric) => (
           <div key={metric.label} className="bg-background p-4">
