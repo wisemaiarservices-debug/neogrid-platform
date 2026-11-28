@@ -48,7 +48,13 @@ export function App() {
   const [coreData, setCoreData] = useState<CoreConnection | null>(null);
 
   useEffect(() => {
-    getDashboardSummary().then((result) => { setApiStatus(result.status); setCoreData(result.data); });
+    let active = true;
+    const refreshCore = () => getDashboardSummary().then((result) => {
+      if (active) { setApiStatus(result.status); setCoreData(result.data); }
+    });
+    void refreshCore();
+    const interval = setInterval(() => void refreshCore(), 60_000);
+    return () => { active = false; clearInterval(interval); };
   }, []);
 
   useEffect(() => {
