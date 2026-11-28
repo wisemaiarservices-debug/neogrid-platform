@@ -74,7 +74,7 @@ export function AppShell({ children, path, apiStatus }: { children: React.ReactN
             <div className="flex items-center gap-2 mb-1.5">
               <span className={cn("status-dot live", apiStatus === "connected" ? "text-[color:var(--success)]" : "text-[color:var(--warning)]")} />
               <span className="mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                {apiStatus === "connected" ? "API connected" : "Fallback mode"}
+                {apiStatus === "connected" ? "Core reachable" : "Core unavailable"}
               </span>
             </div>
             <div className="text-foreground/90 leading-snug">Operator-approved energy intelligence for SolarHub renewable infrastructure.</div>
@@ -86,7 +86,7 @@ export function AppShell({ children, path, apiStatus }: { children: React.ReactN
         <header className="h-14 border-b border-border bg-background/60 backdrop-blur sticky top-0 z-20 flex items-center px-4 gap-3">
           <div className="flex items-center gap-2 mono text-[11px] uppercase tracking-widest text-muted-foreground">
             <span className="status-dot text-primary live" />
-            Live / SolarHub Energy Site
+            Demo / SolarHub Energy Site
           </div>
           <div className="ml-auto flex items-center gap-2">
             <span className="mono text-[10px] uppercase tracking-widest text-muted-foreground">No autonomous control</span>
@@ -95,7 +95,12 @@ export function AppShell({ children, path, apiStatus }: { children: React.ReactN
             </span>
           </div>
         </header>
-        <main className="flex-1 min-w-0">{children}</main>
+        <main className="flex-1 min-w-0">
+          <div className="border-b border-border bg-panel/60 px-4 py-2 text-[11px] text-muted-foreground">
+            DEMO DATA · Grid, battery, forecast, carbon and asset figures are illustrative until verified telemetry is ingested into NOVA Core.
+          </div>
+          {children}
+        </main>
       </div>
     </div>
   );
